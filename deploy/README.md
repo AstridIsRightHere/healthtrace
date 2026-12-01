@@ -22,7 +22,7 @@
 前提：Linux 主机（2 核 / 2 GiB 内存起），已装 Docker Engine 24+ 与 Compose v2，域名已解析到主机。
 
 ```bash
-git clone https://github.com/AstridIsRightHere/healthtrace.git /opt/healthtrace
+git clone <你的仓库地址> /opt/healthtrace
 cd /opt/healthtrace
 
 # 1. 环境变量：每把密钥单独生成，互不相同

@@ -38,7 +38,14 @@ const BASE = (process.env.E2E_BASE || 'http://127.0.0.1:5173').replace(/\/$/, ''
 const BACKEND_LOG = process.env.E2E_BACKEND_LOG || ''
 const USER_PASSWORD = process.env.E2E_USER_PASSWORD || `Pw-${randomBytes(9).toString('hex')}`
 const SHOTS = process.env.E2E_SHOT_DIR || './e2e-shots'
-const CHROME = process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe'
+const CHROME = process.env.CHROME_PATH || ''
+if (!CHROME) {
+  console.error(
+    '未找到浏览器：请设置环境变量 CHROME_PATH 指向 Chrome/Chromium 可执行文件，' +
+      '或在脚本中改用 Playwright 的 chrome channel（chromium.launch({ channel: "chrome" })，需本机已安装 Chrome）。',
+  )
+  process.exit(2)
+}
 const req = createRequire(join(process.env.PLAYWRIGHT_MODULE || process.cwd(), 'noop.js'))
 const { chromium } = req('playwright-core')
 

@@ -22,4 +22,20 @@
         WHERE d.code = #{code}
         ORDER BY a.id
     </select>
+
+    <select id="findAliasByNormalized" resultType="com.healthtrace.indicator.domain.MetricAlias">
+        SELECT id, metric_definition_id, alias, alias_normalized, required_unit
+        FROM metric_alias
+        WHERE alias_normalized = #{aliasNormalized}
+    </select>
+
+    <insert id="insertAlias" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        INSERT INTO metric_alias (metric_definition_id, alias, alias_normalized, required_unit)
+        VALUES (#{metricDefinitionId}, #{alias}, #{aliasNormalized}, #{requiredUnit})
+    </insert>
+
+    <delete id="deleteAlias">
+        DELETE FROM metric_alias
+        WHERE id = #{aliasId} AND metric_definition_id = #{metricDefinitionId}
+    </delete>
 </mapper>

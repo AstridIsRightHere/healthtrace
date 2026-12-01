@@ -46,4 +46,10 @@
         SET failed_login_count = 0, locked_until = NULL, updated_at = #{updatedAt}
         WHERE id = #{id} AND (failed_login_count &lt;&gt; 0 OR locked_until IS NOT NULL)
     </update>
+
+    <update id="updateRole">
+        UPDATE account
+        SET role = #{role}, updated_at = #{updatedAt}
+        WHERE id = #{id} AND role &lt;&gt; #{role}
+    </update>
 </mapper>

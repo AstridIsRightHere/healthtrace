@@ -2861,3 +2861,152 @@ legend {
     bottom: 24px;
   }
 }
+/* ---- FR-018 管理控制台 ---- */
+.admin-tabs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.admin-tab {
+  min-height: 44px;
+  padding: 0 18px;
+  font: inherit;
+  font-weight: 600;
+  color: var(--text-h);
+  background: var(--input-bg);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.admin-tab.is-active {
+  color: #fff;
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.admin-card {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+.admin-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.admin-create,
+.admin-alias-form {
+  display: grid;
+  gap: 12px;
+}
+
+.admin-created {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px dashed var(--accent);
+  border-radius: 12px;
+}
+
+.admin-token {
+  display: block;
+  padding: 10px 12px;
+  font-size: 0.95rem;
+  overflow-wrap: anywhere;
+  word-break: break-all;
+  background: var(--input-bg);
+  border-radius: 8px;
+  user-select: all;
+}
+
+.admin-list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-row {
+  display: grid;
+  gap: 6px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  min-width: 0;
+}
+
+.admin-row-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.admin-row-title {
+  font-weight: 600;
+  color: var(--text-h);
+  overflow-wrap: anywhere;
+}
+
+.admin-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.admin-row-actions button,
+.admin-card-head button {
+  min-height: 44px;
+}
+
+.admin-status {
+  padding: 2px 10px;
+  font-size: 0.875rem;
+  border-radius: 999px;
+  background: var(--input-bg);
+  color: var(--muted);
+}
+
+.admin-status.is-active {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.admin-metric-btn {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.admin-row:has(.admin-metric-btn.is-active) {
+  border-color: var(--accent);
+}
+
+@media (min-width: 960px) {
+  .admin-create,
+  .admin-alias-form {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    align-items: end;
+  }
+
+  .admin-create {
+    grid-template-columns: minmax(0, 280px) auto;
+  }
+}

@@ -5,6 +5,8 @@ import com.healthtrace.account.service.InvitationAdminService;
 import com.healthtrace.common.web.ApiException;
 import com.healthtrace.common.web.ErrorCode;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -65,7 +67,10 @@ public class InvitationAdminController {
     }
 
     public record CreateInvitationRequest(
-            @NotNull Integer validDays
+            @NotNull
+            @Min(InvitationAdminService.MIN_VALID_DAYS)
+            @Max(InvitationAdminService.MAX_VALID_DAYS)
+            Integer validDays
     ) {
     }
 

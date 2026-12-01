@@ -14,7 +14,8 @@ public class Account {
     private String passwordHash;
     private LocalDateTime emailVerifiedAt;
     private AccountStatus status;
-    private AccountRole role;
+    /** 默认普通用户；管理员只能由启动引导（HT_BOOTSTRAP_ADMIN_EMAIL）提升，不能通过注册产生。 */
+    private AccountRole role = AccountRole.USER;
     private LocalDateTime closedAt;
     private int failedLoginCount;
     private LocalDateTime lockedUntil;

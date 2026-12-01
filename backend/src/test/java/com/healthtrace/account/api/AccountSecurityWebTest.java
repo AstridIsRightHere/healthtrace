@@ -157,7 +157,7 @@ class AccountSecurityWebTest {
     void loginThenMeThenLogout() throws Exception {
         given(accountService.authenticate("a@example.com", "correct horse battery"))
                 .willReturn(new AccountPrincipal(7L, AccountRole.USER));
-        AccountView view = new AccountView(7L, "a@example.com", true, AccountStatus.ACTIVE);
+        AccountView view = new AccountView(7L, "a@example.com", true, AccountStatus.ACTIVE, AccountRole.USER);
         given(accountService.getAccount(7L)).willReturn(view);
 
         MockHttpSession session = new MockHttpSession();

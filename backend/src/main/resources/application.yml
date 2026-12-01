@@ -76,3 +76,6 @@ healthtrace:
     from: ${HT_MAIL_FROM:}
     # 前端地址，邮件链接形如 {link-base-url}/verify-email?token=...
     link-base-url: ${HT_MAIL_LINK_BASE_URL:}
+  # 引导管理员（FR-018）：启动时若该邮箱对应账号存在且已验证，则提升为 ADMIN（幂等、写审计）。留空则不做任何事。
+  admin:
+    bootstrap-email: ${HT_BOOTSTRAP_ADMIN_EMAIL:}

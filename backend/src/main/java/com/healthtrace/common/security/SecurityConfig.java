@@ -9,11 +9,16 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.authorization.AuthenticatedAuthorizationManager;
+import org.springframework.security.authorization.AuthorityAuthorizationManager;
+import org.springframework.security.authorization.AuthorizationManager;
+import org.springframework.security.authorization.AuthorizationManagers;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.intercept.RequestAuthorizationContext;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.context.SecurityContextHolderFilter;
 import org.springframework.security.web.context.SecurityContextRepository;
@@ -36,7 +41,6 @@ public class SecurityConfig {
                                                    CsrfTokenRepository csrfTokenRepository,
                                                    SecurityContextRepository securityContextRepository,
                                                    ErrorResponseWriter errorWriter,
-                                                   AdminContentAccessFilter adminContentAccessFilter,
                                                    Clock clock) throws Exception {
         http
                 .authorizeHttpRequests(auth -> auth
@@ -51,9 +55,13 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/swagger-ui.html", "/swagger-ui/**",
                                 "/v3/api-docs", "/v3/api-docs/**").permitAll()
                         // 管理员路径：需要 ADMIN 角色（FR-018）
-                        .requestMatchers("/api/v1/admin/**").hasAuthority("ROLE_ADMIN")
-                        // 其余接口（含 GET /api/v1/accounts/me、POST /api/v1/email-verifications 重发验证邮件）需登录
-                        .anyRequest().authenticated())
+                        .requestMatchers("/api/v1/admin/**").hasAuthority(ADMIN_AUTHORITY)
+                        // 管理员与普通用户都可用的账号类接口（白名单）：退出登录、当前账号、重发验证邮件
+                        .requestMatchers(HttpMethod.DELETE, "/api/v1/sessions/current").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/accounts/me").authenticated()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/email-verifications").authenticated()
+                        // 其余接口仅限已登录的非管理员：管理员不得访问任何患者健康数据（FR-018，返回 403）
+                        .anyRequest().access(nonAdminAuthenticated()))
                 .csrf(csrf -> csrf
                         .csrfTokenRepository(csrfTokenRepository)
                         // 前端从 /api/v1/csrf-token 取得原值并放入 X-CSRF-TOKEN 请求头
@@ -64,7 +72,6 @@ public class SecurityConfig {
                         // 登录接口里手动轮换会话 ID，这里关闭默认策略避免重复处理
                         .sessionFixation(fixation -> fixation.none()))
                 .addFilterBefore(new SessionAbsoluteTimeoutFilter(clock), SecurityContextHolderFilter.class)
-                .addFilterAfter(adminContentAccessFilter, SecurityContextHolderFilter.class)
                 .exceptionHandling(ex -> ex
                         .authenticationEntryPoint((req, res, e) -> errorWriter.write(req, res, ErrorCode.UNAUTHENTICATED))
                         .accessDeniedHandler((req, res, e) -> errorWriter.write(req, res,
@@ -78,6 +85,19 @@ public class SecurityConfig {
                 .anonymous(anonymous -> {
                 });
         return http.build();
+    }
+
+    /** 管理员权限名，与 SessionController 授予的 "ROLE_" + AccountRole 一致。 */
+    public static final String ADMIN_AUTHORITY = "ROLE_ADMIN";
+
+    /**
+     * 已登录且不是管理员。匿名请求仍走 authenticationEntryPoint 返回 401；
+     * 管理员被拒绝时由 accessDeniedHandler 写出 HT-2004 / 403 的 ProblemDetail。
+     */
+    static AuthorizationManager<RequestAuthorizationContext> nonAdminAuthenticated() {
+        AuthorizationManager<RequestAuthorizationContext> authenticated = AuthenticatedAuthorizationManager.authenticated();
+        AuthorizationManager<RequestAuthorizationContext> admin = AuthorityAuthorizationManager.hasAuthority(ADMIN_AUTHORITY);
+        return AuthorizationManagers.allOf(authenticated, AuthorizationManagers.not(admin));
     }
 
     @Bean

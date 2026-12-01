@@ -2,6 +2,7 @@ package com.healthtrace.account.service;
 
 import com.healthtrace.account.domain.Account;
 import com.healthtrace.account.domain.AccountPrincipal;
+import com.healthtrace.account.domain.AccountRole;
 import com.healthtrace.account.domain.AccountStatus;
 import com.healthtrace.account.domain.AuthPolicy;
 import com.healthtrace.account.domain.AuthToken;
@@ -84,6 +85,7 @@ public class AccountService {
         account.setEmailIndex(emailIndex);
         account.setPasswordHash(passwordEncoder.encode(password));
         account.setStatus(AccountStatus.UNVERIFIED);
+        account.setRole(AccountRole.USER);
         account.setCreatedAt(now);
         account.setUpdatedAt(now);
         try {
@@ -223,7 +225,8 @@ public class AccountService {
 
     private AccountView toView(Account account) {
         return new AccountView(account.getId(), emailProtector.decrypt(account.getEmailCiphertext()),
-                account.getEmailVerifiedAt() != null, account.getStatus());
+                account.getEmailVerifiedAt() != null, account.getStatus(),
+                account.getRole() == null ? AccountRole.USER : account.getRole());
     }
 
     /** DEC-017：至少 12 个字符、不设复杂度规则；BCrypt 只处理前 72 字节，超出则拒绝而非静默截断。 */

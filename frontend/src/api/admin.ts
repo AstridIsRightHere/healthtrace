@@ -17,11 +17,12 @@ export interface InvitationListItem {
 
 export interface MetricDefinition {
   code: string;
-  dictionaryId: number;
+  dictionaryId: string;
   nationalCode: string | null;
   standardName: string;
   standardUnit: string | null;
   reportType: string;
+  comparabilityNote: string | null;
   sortOrder: number;
 }
 
@@ -35,14 +36,19 @@ export interface MetricDefinitionDetail extends MetricDefinition {
   aliases: MetricAlias[];
 }
 
+export interface AddAliasPayload {
+  alias: string;
+  requiredUnit?: string | null;
+}
+
 export const adminApi = {
   async createInvitation(validDays: number): Promise<InvitationCreated> {
-    const { data } = await api.post('/admin/invitations', { validDays });
+    const { data } = await api.post<InvitationCreated>('/admin/invitations', { validDays });
     return data;
   },
 
   async listInvitations(): Promise<InvitationListItem[]> {
-    const { data } = await api.get('/admin/invitations');
+    const { data } = await api.get<InvitationListItem[]>('/admin/invitations');
     return data;
   },
 
@@ -51,12 +57,24 @@ export const adminApi = {
   },
 
   async listMetrics(): Promise<MetricDefinition[]> {
-    const { data } = await api.get('/admin/metric-dictionary');
+    const { data } = await api.get<MetricDefinition[]>('/admin/metric-dictionary');
     return data;
   },
 
   async getMetricDetail(code: string): Promise<MetricDefinitionDetail> {
-    const { data } = await api.get(`/admin/metric-dictionary/${code}`);
+    const { data } = await api.get<MetricDefinitionDetail>(`/admin/metric-dictionary/${encodeURIComponent(code)}`);
     return data;
+  },
+
+  async addAlias(code: string, payload: AddAliasPayload): Promise<MetricAlias> {
+    const { data } = await api.post<MetricAlias>(
+      `/admin/metric-dictionary/${encodeURIComponent(code)}/aliases`,
+      payload,
+    );
+    return data;
+  },
+
+  async deleteAlias(code: string, aliasId: number): Promise<void> {
+    await api.delete(`/admin/metric-dictionary/${encodeURIComponent(code)}/aliases/${aliasId}`);
   },
 };

@@ -13,6 +13,9 @@ const profile = useProfileStore()
 const follow = useFollowStore()
 const router = useRouter()
 
+// FR-018：管理员不访问任何患者数据，“我的”只保留管理控制台、显示设置、隐私说明与退出登录
+const isAdmin = computed(() => auth.user?.role === 'ADMIN')
+
 const relationshipText = { SELF: '本人', CHILD: '子女', SPOUSE: '配偶', OTHER: '其他家人' } as const
 const profileName = computed(() => {
   const p = profile.profile
@@ -88,7 +91,7 @@ async function onLogout(): Promise<void> {
       <h2 id="me-account-title" class="visually-hidden">账号与档案</h2>
       <div class="me-avatar" aria-hidden="true">{{ profileName.slice(0, 1) || '我' }}</div>
       <div class="me-account-text">
-        <p class="me-name">{{ profileName || '未建档' }}</p>
+        <p class="me-name">{{ isAdmin ? '管理员' : profileName || '未建档' }}</p>
         <p v-if="profile.profile" class="field-hint">
           档案关系：{{ relationshipText[profile.profile.relationship] }}
         </p>
@@ -100,14 +103,21 @@ async function onLogout(): Promise<void> {
 
     <section class="home-card me-menu-card" aria-label="功能入口">
       <ul class="me-menu">
-        <li>
+        <li v-if="isAdmin">
+          <RouterLink class="me-menu-item" :to="{ name: 'admin' }" data-testid="me-admin-link">
+            <span class="me-menu-label">管理控制台</span>
+            <span class="field-hint">邀请码与指标字典</span>
+            <span class="me-menu-arrow" aria-hidden="true">›</span>
+          </RouterLink>
+        </li>
+        <li v-if="!isAdmin">
           <button class="me-menu-item" type="button" :disabled="opening || !profile.profile" data-testid="me-follow-manage" @click="openManage">
             <span class="me-menu-label">关注指标管理</span>
             <span class="field-hint">选择首页展示的指标并排序</span>
             <span class="me-menu-arrow" aria-hidden="true">›</span>
           </button>
         </li>
-        <li>
+        <li v-if="!isAdmin">
           <RouterLink class="me-menu-item" :to="{ name: 'recycle-bin' }" data-testid="recycle-link">
             <span class="me-menu-label">回收站</span>
             <span class="field-hint">恢复或彻底删除已移除的报告</span>
@@ -121,7 +131,7 @@ async function onLogout(): Promise<void> {
             <span class="me-menu-arrow" aria-hidden="true">›</span>
           </RouterLink>
         </li>
-        <li>
+        <li v-if="!isAdmin">
           <RouterLink class="me-menu-item" :to="{ name: 'settings' }" data-testid="settings-link">
             <span class="me-menu-label">账号设置</span>
             <span class="field-hint">账号信息与注销</span>

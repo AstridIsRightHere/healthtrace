@@ -124,6 +124,9 @@ class AccountServiceTest {
             assertThat(saved.getValue().getEmailIndex()).isEqualTo(emailProtector.index(EMAIL));
             assertThat(saved.getValue().getPasswordHash()).isNotEqualTo(PASSWORD);
             assertThat(passwordEncoder.matches(PASSWORD, saved.getValue().getPasswordHash())).isTrue();
+            // FR-018：注册的账号必须显式为普通用户（role 列 NOT NULL，曾因未赋值导致插入失败）
+            assertThat(saved.getValue().getRole()).isEqualTo(com.healthtrace.account.domain.AccountRole.USER);
+            assertThat(view.role()).isEqualTo(com.healthtrace.account.domain.AccountRole.USER);
 
             ArgumentCaptor<AuthToken> token = ArgumentCaptor.forClass(AuthToken.class);
             verify(authTokenMapper).insert(token.capture());

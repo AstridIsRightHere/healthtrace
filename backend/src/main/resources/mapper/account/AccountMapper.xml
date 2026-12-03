@@ -3,14 +3,14 @@
 <mapper namespace="com.healthtrace.account.mapper.AccountMapper">
 
     <sql id="columns">
-        id, email_ciphertext, email_index, password_hash, email_verified_at, status, closed_at,
+        id, email_ciphertext, email_index, password_hash, email_verified_at, status, role, closed_at,
         failed_login_count, locked_until, created_at, updated_at
     </sql>
 
     <insert id="insert" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
-        INSERT INTO account (email_ciphertext, email_index, password_hash, email_verified_at, status, closed_at,
+        INSERT INTO account (email_ciphertext, email_index, password_hash, email_verified_at, status, role, closed_at,
                              failed_login_count, locked_until, created_at, updated_at)
-        VALUES (#{emailCiphertext}, #{emailIndex}, #{passwordHash}, #{emailVerifiedAt}, #{status}, #{closedAt},
+        VALUES (#{emailCiphertext}, #{emailIndex}, #{passwordHash}, #{emailVerifiedAt}, #{status}, #{role}, #{closedAt},
                 #{failedLoginCount}, #{lockedUntil}, #{createdAt}, #{updatedAt})
     </insert>
 
@@ -45,5 +45,11 @@
         UPDATE account
         SET failed_login_count = 0, locked_until = NULL, updated_at = #{updatedAt}
         WHERE id = #{id} AND (failed_login_count &lt;&gt; 0 OR locked_until IS NOT NULL)
+    </update>
+
+    <update id="updateRole">
+        UPDATE account
+        SET role = #{role}, updated_at = #{updatedAt}
+        WHERE id = #{id} AND role &lt;&gt; #{role}
     </update>
 </mapper>

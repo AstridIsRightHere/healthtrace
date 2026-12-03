@@ -71,6 +71,8 @@ services:
       HT_OCR_ENCRYPTION_KEY: ${HT_OCR_ENCRYPTION_KEY:?在 .env.prod 中设置 HT_OCR_ENCRYPTION_KEY}
       HT_BAIDU_OCR_API_KEY: ${HT_BAIDU_OCR_API_KEY:?在 .env.prod 中设置 HT_BAIDU_OCR_API_KEY}
       HT_BAIDU_OCR_SECRET_KEY: ${HT_BAIDU_OCR_SECRET_KEY:?在 .env.prod 中设置 HT_BAIDU_OCR_SECRET_KEY}
+      # FR-018：可选的管理员引导邮箱；留空则不提升任何账号，提升成功后建议从 .env.prod 移除
+      HT_BOOTSTRAP_ADMIN_EMAIL: ${HT_BOOTSTRAP_ADMIN_EMAIL:-}
       JAVA_OPTS: ${JAVA_OPTS:--Xms128m -Xmx320m -XX:MaxMetaspaceSize=128m -XX:ReservedCodeCacheSize=48m -XX:MaxDirectMemorySize=32m -Xss512k -XX:+UseSerialGC -XX:+ExitOnOutOfMemoryError -Djava.io.tmpdir=/tmp/healthtrace -Dfile.encoding=UTF-8}
       TZ: Asia/Shanghai
     volumes:

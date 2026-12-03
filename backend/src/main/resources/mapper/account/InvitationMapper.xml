@@ -14,4 +14,30 @@
           AND used_at IS NULL
           AND (expires_at IS NULL OR expires_at &gt; #{now})
     </update>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO invitation (issuer_account_id, token_digest, expires_at, created_at, updated_at)
+        VALUES (#{issuerAccountId}, #{tokenDigest}, #{expiresAt}, UTC_TIMESTAMP(), UTC_TIMESTAMP())
+    </insert>
+
+    <!-- created_at 只到秒，同一秒生成的多条需要 id 兜底才能稳定排序（列表与“最新一条”语义依赖它） -->
+    <select id="findAll" resultType="com.healthtrace.account.domain.Invitation">
+        SELECT id, issuer_account_id, token_digest, expires_at, used_at, used_by, created_at, updated_at
+        FROM invitation
+        ORDER BY created_at DESC, id DESC
+    </select>
+
+    <select id="findById" resultType="com.healthtrace.account.domain.Invitation">
+        SELECT id, issuer_account_id, token_digest, expires_at, used_at, used_by, created_at, updated_at
+        FROM invitation WHERE id = #{id}
+    </select>
+
+    <!-- 已使用的邀请码不可禁用；已过期的保留更早的过期时间 -->
+    <update id="disable">
+        UPDATE invitation
+        SET expires_at = CASE WHEN expires_at IS NOT NULL AND expires_at &lt; #{now} THEN expires_at ELSE #{now} END,
+            updated_at = #{now}
+        WHERE id = #{id}
+          AND used_at IS NULL
+    </update>
 </mapper>

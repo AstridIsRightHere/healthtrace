@@ -2,6 +2,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 import { pinia } from '../stores'
 import { useAuthStore } from '../stores/auth'
 import { useProfileStore } from '../stores/profile'
+import { adminRouteDecision } from '../utils/routeAccess'
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -13,6 +14,8 @@ declare module 'vue-router' {
     allowWithoutProfile?: boolean
     /** 所属一级导航 Tab（见 utils/navigation.ts），用于底部栏/侧边栏高亮 */
     tab?: 'home' | 'records' | 'timeline' | 'me'
+    /** 仅管理员可访问 */
+    requireAdmin?: boolean
   }
 }
 
@@ -50,6 +53,12 @@ const router = createRouter({
           name: 'display-settings',
           component: () => import('../views/DisplaySettingsView.vue'),
           meta: { tab: 'me', allowWithoutProfile: true },
+        },
+        {
+          path: 'admin',
+          name: 'admin',
+          component: () => import('../views/AdminView.vue'),
+          meta: { tab: 'me', allowWithoutProfile: true, requireAdmin: true },
         },
       ],
     },
@@ -108,10 +117,12 @@ const router = createRouter({
 })
 
 /**
- * 路由守卫（US-003）：
+ * 路由守卫（US-003 + FR-018）：
  * 1. 未登录只能访问 public 页面（/login、/register、/verify）；
  * 2. 已登录但未建档：除 public 页外一律引导到 /profile/new；
- * 3. 已建档再访问 /profile/new 回到首页。
+ * 3. 已建档再访问 /profile/new 回到首页；
+ * 4. 管理员（FR-018）：不加载档案、不进建档引导，只能访问管理控制台、我的、显示设置与公开页，其余页面回到 /admin；
+ *    requireAdmin 页面仅管理员可访问，普通用户返回首页。判定逻辑见 utils/routeAccess.ts。
  */
 router.beforeEach(async (to) => {
   const auth = useAuthStore(pinia)
@@ -121,6 +132,11 @@ router.beforeEach(async (to) => {
   if (!to.meta.public && !auth.isAuthenticated) {
     return { name: 'login', query: to.fullPath === '/' ? {} : { redirect: to.fullPath } }
   }
+
+  // FR-018：管理员只用管理控制台，不加载档案、不进建档引导；普通用户不可进入管理页
+  const adminDecision = adminRouteDecision(auth.user?.role, to)
+  if (adminDecision !== null) return adminDecision
+
   if (to.meta.guestOnly && auth.isAuthenticated) {
     return { name: 'home' }
   }

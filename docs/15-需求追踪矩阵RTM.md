@@ -29,7 +29,7 @@
 - **FR-015 待处理恢复**：待确认、失败等任务可发现并恢复，避免重复正式记录。设计：[06](06-ER图与数据库概念设计.md)、[07](07-页面清单与结构图.md)、[08](08-核心接口清单草案.md)。主验收 **TC-015**：中断、失败、重试和重复回调；**未执行**。
 - **FR-016 列表移除彻删**：区分列表移除与彻底删除；彻删建议立即禁访问、24 小时内活跃清除、30 天内备份到期，参数待 DEC-002。设计：[06](06-ER图与数据库概念设计.md)、[08](08-核心接口清单草案.md)、[19 数据字典](19-数据字典.md)、[10 风险与合规](10-风险清单与合规注意事项.md)、[20](20-架构决策记录ADR.md)。主验收 **TC-016**：两种操作差异、衍生物与恢复后禁复活；**未执行**。
 - **FR-017 注销人工撤回**：注销及人工授权撤回可处理；自助撤回、接管为 v1.1，不作 MVP 完成条件。设计：[06](06-ER图与数据库概念设计.md)、[19 数据字典](19-数据字典.md)、[10 风险与合规](10-风险清单与合规注意事项.md)、[20](20-架构决策记录ADR.md)。主验收 **TC-017**：身份核验、停止访问和处置留证；**未执行**。
-- **FR-018 人工管理字典邀请非浏览病历**：管理员可管理字典及邀请，默认不得浏览病历。设计：[06](06-ER图与数据库概念设计.md)、[07](07-页面清单与结构图.md)、[19 数据字典](19-数据字典.md)、[10 风险与合规](10-风险清单与合规注意事项.md)。主验收 **TC-018**：允许管理操作及禁止病历内容访问；**未执行**。
+- **FR-018 人工管理字典邀请非浏览病历**：管理员可管理字典及邀请，默认不得浏览病历。设计：[06](06-ER图与数据库概念设计.md)、[07](07-页面清单与结构图.md)、[19 数据字典](19-数据字典.md)、[10 风险与合规](10-风险清单与合规注意事项.md)。主验收 **TC-018**：允许管理操作及禁止病历内容访问；**未执行**（开发侧证据见下表 FR-018 行：AdminWebTest 与 frontend/e2e/admin-e2e.mjs 已覆盖“管理可用 + 患者数据 403”，但 TC-018 仍需按 [16 测试策略](16-测试策略.md) 正式执行并留证）。
 
 ## 非功能需求逐条追踪
 
@@ -87,7 +87,7 @@
 | FR-015 待处理 | 首页 PendingReportList；OCR 任务有界重试 | OcrJobProcessor 测试 | 待确认/失败报告可继续或重新识别 |
 | FR-016 列表移除/彻删 | V9 deletion_ledger/storage_purge_task；`ReportListRemovalController`、`ReportDeletionController`；RecycleBinView | ReportPurgeIntegrationTest、ReportRecycleBinIntegrationTest | 回收站与彻底删除已实现；备份与供应商副本清除未实现 |
 | FR-017 注销 | `AccountClosureController`；SettingsView 注销区；DataAuthorizationView 撤回说明 | AccountClosureWebTest、AccountClosureServiceTest、AccountClosureIntegrationTest | 注销已实现；撤回方式已在“数据授权说明”页写明，人工撤回渠道待 DEC-016 |
-| FR-018 管理员 | — | — | 未实现 |
+| FR-018 管理员 | V14 account.role；`account/api/admin`（InvitationAdminController、MetricDictionaryAdminController）；`SecurityConfig` 白名单式隔离；`AdminBootstrap`；前端 AdminView、`utils/routeAccess.ts` | AdminWebTest（46 例：普通用户访问 7 个管理端点 403、管理员访问 23 个患者端点 403、validDays 边界、禁用 404/409、别名冲突 409）、AdminServiceTest、AdminIntegrationTest（邀请码→注册为 USER→禁用/重复使用）、routeAccess.test.ts、E2E frontend/e2e/admin-e2e.mjs（390/1280 各 14 项） | 2026-12-01 实现：邀请码生成/列表/禁用、18 项字典只读、别名增删；管理员对患者数据一律 403（白名单，新增接口默认拒绝）；首个管理员由 `HT_BOOTSTRAP_ADMIN_EMAIL` 启动时幂等提升 |
 | NFR-006 主题与字号（部分） | `utils/appearance.ts`（html `data-theme` / `data-font-size`，localStorage `ht.theme`、`ht.fontSize`）；`DisplaySettingsView`；style.css 全站 rem 与深色变量 | appearance.test.ts、E2E mvp-experience-e2e（390/1280） | 跟随系统/浅色/深色与 14/16/20/24 px 已实现；VoiceOver/TalkBack 真机测试未做 |
 | PWA（技术基线） | vite-plugin-pwa（generateSW，`registerType: prompt`）；`utils/pwa.ts`、`utils/installPrompt.ts`、`PwaPrompt.vue` | installPrompt.test.ts、构建产物 sw.js 检查、E2E manifest 检查 | 只预缓存静态资源；`/api/` 排除于导航回退且无运行时缓存，医疗数据不进缓存 |
 | NFR-003 文件加密 | `common/security/FileCipher`（AES-256-GCM 分段流式，AAD 绑定对象路径）、`storage/LocalStorageService` 写前加密/读时解密、启动时遗留明文就地加密 | FileCipherTest、LocalStorageServiceTest、各 Testcontainers 集成测试、E2E 检查落盘为 HTE1 密文且原图可解密 | 密钥 `HT_STORAGE_ENCRYPTION_KEY`；暂不支持轮换 |

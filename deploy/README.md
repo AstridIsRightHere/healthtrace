@@ -22,7 +22,7 @@
 前提：Linux 主机（2 核 / 2 GiB 内存起），已装 Docker Engine 24+ 与 Compose v2，域名已解析到主机。
 
 ```bash
-git clone https://github.com/AstridIsRightHere/healthtrace.git /opt/healthtrace
+git clone <你的仓库地址> /opt/healthtrace
 cd /opt/healthtrace
 
 # 1. 环境变量：每把密钥单独生成，互不相同
@@ -45,6 +45,15 @@ cp deploy/mail.env.example deploy/mail.env && chmod 600 deploy/mail.env && vi de
 ```
 
 `deploy.sh` 只输出变量名，不回显任何密钥值。它会检查：必填变量非空；四把应用密钥都是 32 字节 Base64 且互不相同；证书文件存在；compose 配置有效。启动后依次等待 mysql → backend → nginx 健康。Flyway 会在后端启动时自动执行数据库迁移。
+
+## 创建第一个管理员（FR-018）
+
+管理员账号不能自助注册，也不在仓库里预置任何账号或密码。流程：
+
+1. 在数据库里临时插入一条邀请码，或用已有管理员生成邀请码；首次部署时没有管理员，请用 `mysql` 手工写入一条邀请码摘要（摘要为明文邀请码的 SHA-256 十六进制，参见 `OpaqueTokens.digest`）。
+2. 用该邀请码在前端注册账号并完成邮箱验证。
+3. 在 `deploy/.env.prod` 中设置 `HT_BOOTSTRAP_ADMIN_EMAIL=<该账号邮箱>`，重新 `./deploy/deploy.sh`。后端启动时会把该账号提升为 `ADMIN`（仅在账号存在、已验证邮箱且状态有效时；幂等，并写入 `ADMIN_BOOTSTRAP_PROMOTE` 审计）。
+4. 提升成功后从 `.env.prod` 删除该变量。管理员登录后只能进入管理控制台（邀请码、指标字典），访问报告、照片等患者数据一律返回 403。
 
 ## 密钥管理（务必阅读）
 

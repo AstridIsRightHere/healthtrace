@@ -1,6 +1,7 @@
 package com.healthtrace.account.mapper;
 
 import com.healthtrace.account.domain.Account;
+import com.healthtrace.account.domain.AccountRole;
 import com.healthtrace.account.domain.AccountStatus;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
@@ -40,4 +41,9 @@ public interface AccountMapper {
 
     /** 登录成功后清零失败计数；已是初始状态时不写库。 */
     int resetLoginFailures(@Param("id") long id, @Param("updatedAt") LocalDateTime updatedAt);
+
+    /** 仅当角色不同时更新角色（引导管理员，FR-018），返回受影响行数；已是目标角色时返回 0。 */
+    int updateRole(@Param("id") long id,
+                   @Param("role") AccountRole role,
+                   @Param("updatedAt") LocalDateTime updatedAt);
 }

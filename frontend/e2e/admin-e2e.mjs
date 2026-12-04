@@ -6,13 +6,13 @@
  *
  * E2E_MODE=mock：执行 ux-e2e.mjs；每个视口使用独立 browser context，
  * 全部 API 均模拟，未知请求阻断；finally 关闭 context/browser，失败照实非零。
- * 本入口不创建数据库账号、不使用或修改现有管理员账号角色。
- * 将来恢复真实模式前必须实现：管理员凭据仅环境变量
- * E2E_ADMIN_EMAIL/E2E_ADMIN_PASSWORD、随机运行标识、精确创建 ID 台账、
- * 成功失败路径均清理自身数据并报告清理失败；不得新增生产清理接口。
+ * 真实模式不能从本入口启动；仅独立集成运行器可通过管道握手启动 real-e2e.mjs。
+ * 管理员凭据仅 E2E_ADMIN_EMAIL/E2E_ADMIN_PASSWORD；浏览器仅创建普通用户。
+ * 运行器持有精确ID台账，在成功/失败finally停止服务并清理本次数据；
+ * 不使用或修改现有管理员，不新增生产清理接口。
  */
 if (process.env.E2E_MODE !== 'mock') {
-  console.error('拒绝真实服务 E2E：尚未具备经验证的独立测试库和精确清理链路。可用 E2E_MODE=mock 执行隔离 UX 回归。')
+  console.error('必须显式选择 E2E_MODE=mock；真实模式请使用独立 real_e2e_integration.py 运行器准备环境，禁止直连共享服务。')
   process.exitCode = 2
 } else {
   await import('./ux-e2e.mjs')

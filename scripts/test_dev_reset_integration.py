@@ -83,8 +83,8 @@ class CleanupTests(unittest.TestCase):
         for close_fails in (False, True):
             for remove_fails in (False, True):
                 with self.subTest(close=close_fails, remove=remove_fails):
-                    # Use a new external D: artifact directory, never repository/C: temp.
-                    with tempfile.TemporaryDirectory(prefix='ht-cleanup-test-', dir='D:/') as temp:
+                    # The documented test command sets TEMP/TMP/TMPDIR externally.
+                    with tempfile.TemporaryDirectory(prefix='ht-cleanup-test-') as temp:
                         artifacts = str(Path(temp) / 'artifacts')
                         db = Mock()
                         body_error = RuntimeError('synthetic main failure')

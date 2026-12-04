@@ -47,11 +47,9 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   async function logout(): Promise<void> {
-    try {
-      await accountApi.logout()
-    } finally {
-      clear()
-    }
+    // 仅在远端确认退出后清理；失败保留本地身份，页面可一致地提示并重试。
+    await accountApi.logout()
+    clear()
   }
 
   /** 注销账号：成功后会话已被后端作废，清空本地状态；失败时保持登录状态并抛出错误 */

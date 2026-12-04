@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import EmailVerificationNotice from '../components/EmailVerificationNotice.vue'
 // 首页仪表盘（FR-012）：问候 → 关注指标 → 待处理报告 → 最近就诊 → 图表入口。
 // 退出登录、回收站、账号设置已迁移到“我的”Tab；上传入口在移动端为悬浮按钮（位于底部导航之上），
 // 桌面端由侧边栏“上传报告”承担。
@@ -25,9 +26,7 @@ const profile = useProfileStore()
     </header>
 
     <!-- 未验证邮箱可建档，但后续上传接口会拦截（US-001），这里提前提示 -->
-    <p v-if="auth.user && !auth.user.emailVerified" class="notice" role="status">
-      邮箱尚未验证：验证后才能上传检查报告。
-    </p>
+    <EmailVerificationNotice />
 
     <FollowedMetrics v-if="profile.profile" :profile-id="profile.profile.id" />
 

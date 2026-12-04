@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import EmailVerificationNotice from '../components/EmailVerificationNotice.vue'
 // 我的（一级 Tab）：账号与档案信息，关注指标管理、回收站、账号设置、退出登录入口（从首页迁移）。
 import { computed, ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
@@ -72,11 +73,11 @@ async function onLogout(): Promise<void> {
   message.value = ''
   try {
     await auth.logout()
-  } catch {
-    // store 已在 finally 中清空本地状态；后端失败也回到登录页
+    await router.replace({ name: 'login' })
+  } catch (error) {
+    message.value = errorMessage(error, '退出请求未成功，请重试')
   } finally {
     loggingOut.value = false
-    await router.replace({ name: 'login' })
   }
 }
 </script>
@@ -86,6 +87,8 @@ async function onLogout(): Promise<void> {
     <header class="tab-header">
       <h1>我的</h1>
     </header>
+
+    <EmailVerificationNotice />
 
     <section class="home-card me-account" aria-labelledby="me-account-title" data-testid="me-account">
       <h2 id="me-account-title" class="visually-hidden">账号与档案</h2>

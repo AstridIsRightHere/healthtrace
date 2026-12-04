@@ -24,6 +24,16 @@ def run(cmd, **kw):
     return result.stdout
 
 
+def cleanup(db, owned, env):
+    try:
+        if db is not None:
+            db.close()
+    finally:
+        if owned:
+            # Exact immutable id returned by our own docker run, never a discovered/shared container.
+            run(['docker', 'rm', '-f', owned], env=env)
+
+
 def seed(db):
     db.query("""INSERT INTO account(id,email_ciphertext,email_index,password_hash,status,role,created_at,updated_at)
       VALUES (13,X'00',REPEAT('a',64),'synthetic','ACTIVE','USER',NOW(),NOW()),
@@ -240,13 +250,9 @@ def main():
                                for line in db.query('SELECT id, role FROM account ORDER BY id')],
             'dryrun_dump_sha256_before_and_after': before, 'rollback_dump_sha256_before_and_after': baseline,
             'encrypted_placeholder_sha256_before_and_after': original_hash}, indent=2), encoding='utf-8')
-        print(json.dumps({'passed': evidence}))
     finally:
-        if db:
-            db.close()
-        if owned:
-            # Exact immutable id returned by our own docker run, never a discovered/shared container.
-            run(['docker', 'rm', '-f', owned], env=env)
+        cleanup(db, owned, env)
+    print(json.dumps({'passed': evidence}))
 
 
 if __name__ == '__main__':

@@ -75,6 +75,7 @@ def main():
     p.add_argument('--chrome', required=True)
     p.add_argument('--playwright-module', required=True)
     p.add_argument('--inject-browser-failure', action='store_true', help='prove finally cleanup after profile creation')
+    p.add_argument('--tc018', action='store_true', help='run formal TC-018 against owned existing resources after browser smoke')
     args = p.parse_args()
     root = reset.external_path(args.artifacts)
     require(root.drive.upper() == 'D:', 'D_drive_required')
@@ -106,6 +107,7 @@ def main():
     cleanup_error = None
     verification_error = None
     browser_ok = False
+    acceptance_ok = not args.tc018
     ledger = {'run': rid, 'accounts': [], 'profiles': []}
     evidence = {'run': rid, 'passed': False, 'cleanup': 'not_started'}
     opts = None
@@ -215,6 +217,12 @@ def main():
             raise reset.Refused('browser_log_contains_secret')
         evidence['browser_log_secret_scan'] = 'passed'
         require(browser_ok, 'browser_e2e_failed')
+        if args.tc018:
+            import tc018_acceptance
+            acceptance = tc018_acceptance.execute(api, db, rid, adminemail, adminpass, useremail, userpass, root)
+            acceptance_ok = acceptance.get('passed') is True
+            evidence['tc018_passed'] = acceptance_ok
+            require(evidence['tc018_passed'], 'tc018_not_verified')
     finally:
         # Offline reset: terminate our own PIDs only; no HTTP注销 or shared process killing.
         offline = True
@@ -240,15 +248,42 @@ def main():
                 if browser_ok and len(users) != 1:
                     verification_error = reset.Refused('exactly_one_user_required')
                     evidence['verification_error'] = 'exactly_one_user_required'
-                # Remove only our bootstrap invitation boundaries; ADMIN itself remains protected.
+                browser_users = set(users)
+                # Additional TC-018 invitations are recorded immediately on creation, even on failure.
+                # Trust neither arbitrary IDs nor a directory-wide/name-prefix search for ownership.
+                owned_file = root / 'tc018-owned.json'
+                extra_invitations = []
+                if args.tc018 and owned_file.is_file():
+                    owned_ledger = json.loads(owned_file.read_text(encoding='utf-8'))
+                    require(owned_ledger.get('rid') == rid and owned_ledger.get('schema_version') == 1,
+                            'tc018_ownership_run_mismatch')
+                    extra_users = set()
+                    for invitation in owned_ledger.get('invitation_codes', []):
+                        iid, digest = invitation['id'], invitation['code_digest']
+                        require(type(iid) is int and iid > 0 and re.fullmatch('[a-f0-9]{64}', digest) is not None,
+                                'tc018_invitation_identity_invalid')
+                        rows = db.query(f"SELECT used_by FROM invitation WHERE id={iid} AND token_digest='{digest}' AND issuer_account_id={aid}")
+                        require(len(rows) == 1, 'tc018_owned_invitation_missing')
+                        if rows[0] != 'NULL':
+                            uid = int(rows[0])
+                            require(uid > 100 and uid not in {13, 20, 21, aid} and
+                                    db.query(f'SELECT role FROM account WHERE id={uid}') == ['USER'],
+                                    'tc018_owned_user_required')
+                            extra_users.add(uid)
+                        extra_invitations.append((iid, digest))
+                    require(set(owned_ledger.get('user_ids', [])) <= extra_users, 'tc018_user_invitation_mismatch')
+                    users = sorted(set(users) | extra_users)
+                # Remove only exact owned invitation boundaries; ADMIN itself remains protected.
                 for invitation_id, digest in invitations:
                     db.query(f"DELETE FROM invitation WHERE id={invitation_id} AND token_digest='{digest}' AND issuer_account_id=100")
+                for invitation_id, digest in extra_invitations:
+                    db.query(f"DELETE FROM invitation WHERE id={invitation_id} AND token_digest='{digest}' AND issuer_account_id={aid}")
                 for account_id in users:
                     profiles = [int(x) for x in db.query(f'SELECT profile_id FROM profile_access WHERE account_id={account_id}')]
                     # Verification failures must NOT skip the independent exact-ID reset.
                     try:
-                        tokens = re.findall(r'to=u\*\*\*@' + rid + r'\.invalid link=/verify-email\?token=([A-Za-z0-9_-]+)', backendlog.read_text(encoding='utf-8', errors='replace'))
-                        require(tokens, 'user_verification_mail_missing')
+                        tokens = re.findall(r'to=u\*\*\*@' + rid + r'\.invalid link=/verify-email\?token=([A-Za-z0-9_-]+)', backendlog.read_text(encoding='utf-8', errors='replace')) if account_id in browser_users else []
+                        require(tokens or account_id not in browser_users, 'user_verification_mail_missing')
                         for token in tokens:
                             digest = hashlib.sha256(token.encode()).hexdigest()
                             require(db.query(f"SELECT account_id,purpose FROM auth_token WHERE token_digest='{digest}'") == [f'{account_id}\tEMAIL_VERIFICATION'], 'mail_token_account_mismatch')
@@ -256,9 +291,10 @@ def main():
                         require(resultfile.is_file(), 'browser_ledger_required')
                         ledger = json.loads(resultfile.read_text(encoding='utf-8'))
                         require(ledger.get('run') == rid, 'browser_ledger_run_mismatch')
-                        require(set(ledger.get('accounts', [])) <= {account_id}, 'browser_ledger_account_mismatch')
-                        require(set(ledger.get('profiles', [])) <= set(profiles), 'browser_ledger_profile_mismatch')
-                        if browser_ok:
+                        require(set(ledger.get('accounts', [])) <= browser_users, 'browser_ledger_account_mismatch')
+                        if account_id in browser_users:
+                            require(set(ledger.get('profiles', [])) <= set(profiles), 'browser_ledger_profile_mismatch')
+                        if browser_ok and account_id in browser_users:
                             require(ledger.get('passed') is True and ledger.get('widths') == [390, 1280], 'browser_success_ledger_required')
                             require(ledger.get('accounts') == [account_id] and bool(profiles) and
                                     set(ledger.get('profiles', [])) == set(profiles), 'browser_complete_ledger_required')
@@ -303,7 +339,7 @@ def main():
             except Exception as error:
                 cleanup_error = error
                 evidence['owned_container_removed'] = False
-        evidence['passed'] = browser_ok and cleanup_error is None and verification_error is None and evidence.get('cleanup') == 'verified'
+        evidence['passed'] = browser_ok and acceptance_ok and cleanup_error is None and verification_error is None and evidence.get('cleanup') == 'verified'
         (root / 'runner-result.json').write_text(json.dumps(evidence, indent=2), encoding='utf-8')
         if cleanup_error:
             raise reset.Refused('owned_cleanup_failed_see_D_artifact') from None

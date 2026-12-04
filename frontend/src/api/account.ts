@@ -28,6 +28,9 @@ export const accountApi = {
   register: (payload: RegisterPayload) =>
     api.post<AccountView>('/accounts', payload).then((res) => res.data),
 
+  /** POST /api/v1/email-verifications：登录态重发，无请求体；202 表示请求已接受 */
+  resendVerification: () => api.post<void>('/email-verifications').then(() => undefined),
+
   /** POST /api/v1/email-verifications/confirmations：确认邮箱验证令牌 */
   confirmEmail: (token: string) =>
     api.post<void>('/email-verifications/confirmations', { token }).then(() => undefined),

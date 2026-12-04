@@ -1,10 +1,10 @@
 <script setup lang="ts">
+import EmailVerificationNotice from '../components/EmailVerificationNotice.vue'
 // 建档页（US-003）：选择与患者的关系、可选昵称、勾选授权声明后建立唯一档案
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { errorMessage, fieldErrors } from '../api'
 import type { Relationship } from '../api/profile'
-import { useAuthStore } from '../stores/auth'
 import { useProfileStore } from '../stores/profile'
 
 // 与后端 ProfilePolicy.NICKNAME_MAX_LENGTH 一致
@@ -17,7 +17,6 @@ const options: { value: Relationship; label: string; hint: string }[] = [
   { value: 'OTHER', label: '其他', hint: '为其他家人记录健康资料' },
 ]
 
-const auth = useAuthStore()
 const profile = useProfileStore()
 const router = useRouter()
 
@@ -78,9 +77,7 @@ async function onSubmit() {
       <p class="subtitle">先告诉我们这份档案是为谁记录的</p>
 
       <!-- 未验证邮箱可建档，但后续上传资料需先验证（由上传接口拦截） -->
-      <p v-if="auth.user && !auth.user.emailVerified" class="notice" role="status">
-        你的邮箱尚未验证。可以先建立档案，上传检查资料前请先完成邮箱验证。
-      </p>
+      <EmailVerificationNotice />
 
       <form novalidate @submit.prevent="onSubmit">
         <fieldset class="field relationship-group">

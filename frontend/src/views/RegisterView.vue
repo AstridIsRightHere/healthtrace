@@ -13,6 +13,9 @@ const message = ref('')
 const registered = ref(false)
 const submitting = ref(false)
 
+const developmentHint = import.meta.env.DEV
+  ? '本地调试：若启用了日志邮件发送器，请由开发人员在本地服务日志中查看验证链接。'
+  : ''
 const passwordLength = computed(() => Array.from(form.password).length)
 
 function validate(): boolean {
@@ -53,8 +56,9 @@ async function onSubmit() {
 
       <template v-if="registered">
         <h1 id="register-title">注册成功</h1>
-        <p class="notice notice-success" role="status">请去后台日志查收验证链接</p>
-        <p class="subtitle">打开链接完成邮箱验证后，就可以登录啦。</p>
+        <p class="notice notice-success" role="status">账号已创建，请查看邮箱中的验证邮件。</p>
+        <p class="subtitle">可以先登录并建立档案；上传检查报告前需完成邮箱验证。登录后可重新请求验证邮件。</p>
+        <p v-if="developmentHint" class="field-hint">{{ developmentHint }}</p>
         <RouterLink class="btn-primary btn-link" to="/login">前往登录</RouterLink>
       </template>
 

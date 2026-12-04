@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import EmailVerificationNotice from '../components/EmailVerificationNotice.vue'
 // 上传报告（FR-004/FR-005）：先建草稿，再一文件一请求并发上传（并发 2），单文件可重试
 import { computed, onBeforeUnmount, reactive, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
@@ -240,9 +241,7 @@ onBeforeUnmount(() => {
       <h1 id="upload-title">上传检查报告</h1>
       <p class="subtitle">一份报告可包含多页照片或 PDF，原件会完整保存。</p>
 
-      <p v-if="!emailVerified" class="notice notice-error" role="alert">
-        请先验证邮箱：验证后才能上传检查报告。
-      </p>
+      <EmailVerificationNotice v-if="!emailVerified" />
 
       <form v-else @submit.prevent="onStart">
         <fieldset class="field kind-picker" data-testid="upload-kind">
